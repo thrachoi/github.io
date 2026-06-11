@@ -1,0 +1,2625 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>48LH Liquid Handler Dashboard</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --panel: #ffffff;
+      --panel-soft: #f9fbfd;
+      --panel-alt: #edf2f7;
+      --line: #d8e0e8;
+      --text: #1f2c3a;
+      --muted: #687483;
+      --navy: #203347;
+      --navy-soft: #2d4762;
+      --blue: #2867f0;
+      --green: #1b8e58;
+      --green-soft: #daf4e5;
+      --red: #c93f3f;
+      --red-soft: #fde8e8;
+      --amber: #cb8614;
+      --amber-soft: #fff1d7;
+      --gray: #718090;
+      --gray-soft: #eef2f6;
+      --shadow: 0 18px 42px rgba(18, 30, 47, 0.08);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top right, rgba(40, 103, 240, 0.09), transparent 20%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      color: var(--text);
+      font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 28px 22px;
+      background: linear-gradient(180deg, var(--navy) 0%, #172737 100%);
+      color: #f8fafc;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.62rem;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .brand p {
+      margin: 10px 0 0;
+      color: rgba(248, 250, 252, 0.75);
+      line-height: 1.6;
+      font-size: 0.94rem;
+    }
+
+    .nav-links {
+      display: grid;
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .nav-link {
+      width: 100%;
+      text-align: left;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+      font: inherit;
+      transition: 0.18s ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateX(2px);
+    }
+
+    .sidebar-note {
+      margin-top: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .sidebar-note h2 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+    }
+
+    .sidebar-note p {
+      margin: 0;
+      color: rgba(248, 250, 252, 0.72);
+      line-height: 1.65;
+      font-size: 0.88rem;
+    }
+
+    .content {
+      padding: 28px;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 1.85rem;
+      letter-spacing: -0.04em;
+    }
+
+    .topbar p {
+      margin: 7px 0 0;
+      color: var(--muted);
+    }
+
+    .topbar-actions,
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn,
+    .file-label {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--navy);
+      transition: 0.18s ease;
+    }
+
+    .btn:hover,
+    .file-label:hover {
+      background: var(--navy-soft);
+      transform: translateY(-1px);
+    }
+
+    .btn.secondary,
+    .file-label.secondary {
+      background: #e8eef5;
+      color: var(--text);
+    }
+
+    .btn.secondary:hover,
+    .file-label.secondary:hover {
+      background: #dae4ed;
+    }
+
+    .btn.warning {
+      background: var(--amber);
+    }
+
+    .btn.danger {
+      background: var(--red);
+    }
+
+    .btn.success {
+      background: var(--green);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    .section {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(32, 51, 71, 0.08);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .summary-card small,
+    .panel-head small {
+      display: block;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      margin-bottom: 9px;
+      font-size: 0.77rem;
+    }
+
+    .summary-card strong {
+      display: block;
+      font-size: 2rem;
+      letter-spacing: -0.04em;
+    }
+
+    .summary-card span {
+      display: block;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .summary-card.total strong,
+    .summary-card.completion strong {
+      color: var(--blue);
+    }
+
+    .summary-card.pass strong {
+      color: var(--green);
+    }
+
+    .summary-card.fail strong {
+      color: var(--red);
+    }
+
+    .summary-card.warning strong {
+      color: var(--amber);
+    }
+
+    .summary-card.not-tested strong {
+      color: var(--gray);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .panel-head h3 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .panel-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .calendar-shell {
+      display: grid;
+      gap: 20px;
+    }
+
+    .calendar-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .calendar-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .calendar-board {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(320px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .calendar-wrap {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--panel-soft);
+    }
+
+    .weekday-row,
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .weekday {
+      padding: 12px 10px;
+      background: #eef3f8;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .weekday.sun {
+      color: var(--red);
+    }
+
+    .weekday.sat {
+      color: var(--blue);
+    }
+
+    .calendar-cell {
+      min-height: 145px;
+      padding: 10px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      transition: 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .calendar-cell:nth-child(7n) {
+      border-right: none;
+    }
+
+    .calendar-cell:hover {
+      transform: translateY(-1px);
+      box-shadow: inset 0 0 0 1px rgba(40, 103, 240, 0.18);
+    }
+
+    .calendar-cell.other-month {
+      background: #f6f8fb;
+      color: #9aa5b1;
+    }
+
+    .calendar-cell.selected {
+      box-shadow: inset 0 0 0 2px var(--blue);
+    }
+
+    .calendar-cell.today .date-number {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .calendar-cell.pass-day {
+      background: linear-gradient(180deg, #ffffff 0%, #eefaf3 100%);
+    }
+
+    .calendar-cell.fail-day {
+      background: linear-gradient(180deg, #ffffff 0%, #fff0f0 100%);
+    }
+
+    .calendar-cell.warning-day {
+      background: linear-gradient(180deg, #ffffff 0%, #fff6e6 100%);
+    }
+
+    .calendar-cell.not-tested-day {
+      background: linear-gradient(180deg, #ffffff 0%, #f0f3f7 100%);
+    }
+
+    .cell-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .date-number {
+      min-width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .cell-alert {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 999px;
+    }
+
+    .cell-alert.fail {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .cell-alert.warning {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .cell-content {
+      display: grid;
+      gap: 6px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .cell-count {
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .cell-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .cell-equipment {
+      display: grid;
+      gap: 4px;
+      font-size: 0.79rem;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .cell-equipment span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .calendar-legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .legend-swatch.pass {
+      background: #dbf4e6;
+    }
+
+    .legend-swatch.fail {
+      background: #fde5e5;
+    }
+
+    .legend-swatch.warning {
+      background: #fff0d2;
+    }
+
+    .legend-swatch.not-tested {
+      background: #edf1f5;
+    }
+
+    .legend-swatch.none {
+      background: #fff;
+    }
+
+    .selected-date-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .selected-date-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mini-summary {
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--panel-alt);
+    }
+
+    .mini-summary strong {
+      display: block;
+      font-size: 1.1rem;
+      margin-top: 4px;
+    }
+
+    .selected-date-list {
+      display: grid;
+      gap: 12px;
+      max-height: 680px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .date-record-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .date-record-card h4 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .date-record-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      margin: 12px 0;
+      font-size: 0.88rem;
+    }
+
+    .kv-inline strong {
+      color: var(--muted);
+      display: block;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .dashboard-stack {
+      display: grid;
+      gap: 20px;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .bar-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .bar-row {
+      display: grid;
+      gap: 6px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    .bar-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #e8edf3;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .scroll-panel,
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .status-table,
+    .table-wrap table,
+    .test-results-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .status-table th,
+    .status-table td,
+    .table-wrap th,
+    .table-wrap td,
+    .test-results-table th,
+    .test-results-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      font-size: 0.9rem;
+    }
+
+    .table-wrap table {
+      min-width: 1820px;
+    }
+
+    .status-table th,
+    .table-wrap th,
+    .test-results-table th {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.77rem;
+      background: #f8fafc;
+    }
+
+    .filter-grid,
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .field textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .section-block + .section-block {
+      margin-top: 22px;
+    }
+
+    .section-block h3 {
+      margin: 0 0 14px;
+      font-size: 1.06rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.pass {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .badge.fail {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .badge.warning {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .badge.not-tested {
+      background: var(--gray-soft);
+      color: var(--gray);
+    }
+
+    .mini-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: var(--panel-alt);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .warning-text {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .error-box,
+    .success-box,
+    .info-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .error-box {
+      background: var(--red-soft);
+      color: #8b2525;
+      border: 1px solid rgba(201, 63, 63, 0.18);
+    }
+
+    .success-box {
+      background: var(--green-soft);
+      color: #1b5f3d;
+      border: 1px solid rgba(27, 142, 88, 0.18);
+    }
+
+    .info-box {
+      background: #e9f0ff;
+      color: #274da3;
+      border: 1px solid rgba(40, 103, 240, 0.18);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(19, 30, 43, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 30;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(1040px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 24px;
+      box-shadow: 0 26px 64px rgba(15, 23, 42, 0.22);
+      padding: 24px;
+    }
+
+    .detail-grid,
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .detail-block {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fbfcfe;
+      padding: 16px;
+    }
+
+    .detail-block h4 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 0.92rem;
+    }
+
+    .kv strong {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.8;
+    }
+
+    @media (max-width: 1360px) {
+      .grid-cards,
+      .filter-grid,
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .calendar-board,
+      .chart-grid,
+      .about-grid,
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+      }
+
+      .grid-cards,
+      .selected-date-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .calendar-cell {
+        min-height: 120px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .content {
+        padding: 18px;
+      }
+
+      .grid-cards,
+      .filter-grid,
+      .form-grid,
+      .selected-date-summary,
+      .date-record-meta {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>48LH Dashboard</h1>
+        <p>48LH Liquid Handler 양산 장비의 시험 결과, 캘린더 일정, 장비 상태를 관리하는 내부용 샘플 대시보드</p>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-link active" data-section="dashboard">Dashboard</button>
+        <button class="nav-link" data-section="results">Equipment Results</button>
+        <button class="nav-link" data-section="register">Register Result</button>
+        <button class="nav-link" data-section="data">Data Import/Export</button>
+        <button class="nav-link" data-section="about">About</button>
+      </nav>
+
+      <div class="sidebar-note">
+        <h2>운영 안내</h2>
+        <p>이 버전은 로그인 없는 정적 대시보드입니다. 담당자, 실험자, 관리자 선택지는 `최슬아`, `맹효진` 두 명으로 제한되며 모든 데이터는 브라우저 `localStorage`에 저장됩니다.</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="topbar">
+        <div>
+          <h2>48LH Liquid Handler Experiment Dashboard</h2>
+          <p id="topbarSubtext">양산 장비별 실험 결과와 월간 일정 현황을 함께 관리합니다.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn secondary" id="restoreSampleTopButton">Restore Sample Data</button>
+          <button class="btn" id="quickAddButton">New Result</button>
+        </div>
+      </div>
+
+      <section class="section active" id="section-dashboard">
+        <div class="grid-cards" id="summaryCards"></div>
+
+        <div class="dashboard-stack">
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <small>Calendar Dashboard</small>
+                <h3>월간 Calendar Dashboard</h3>
+                <p>날짜별 실험 건수와 PASS / FAIL / WARNING / NOT_TESTED 상태를 한눈에 확인합니다.</p>
+              </div>
+            </div>
+            <div class="calendar-shell">
+              <div class="calendar-toolbar">
+                <div class="calendar-title" id="calendarTitle"></div>
+                <div class="toolbar">
+                  <button class="btn secondary" id="prevMonthButton">이전 달</button>
+                  <button class="btn secondary" id="nextMonthButton">다음 달</button>
+                  <button class="btn" id="todayButton">오늘</button>
+                  <button class="btn secondary" id="clearSelectedDateButton">선택 날짜 초기화</button>
+                </div>
+              </div>
+
+              <div class="calendar-board">
+                <div>
+                  <div class="calendar-wrap">
+                    <div class="weekday-row">
+                      <div class="weekday sun">Sun</div>
+                      <div class="weekday">Mon</div>
+                      <div class="weekday">Tue</div>
+                      <div class="weekday">Wed</div>
+                      <div class="weekday">Thu</div>
+                      <div class="weekday">Fri</div>
+                      <div class="weekday sat">Sat</div>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                  </div>
+                  <div class="calendar-legend">
+                    <div class="legend-item"><span class="legend-swatch pass"></span>Green: All Pass</div>
+                    <div class="legend-item"><span class="legend-swatch fail"></span>Red: Has Fail</div>
+                    <div class="legend-item"><span class="legend-swatch warning"></span>Orange: Has Warning</div>
+                    <div class="legend-item"><span class="legend-swatch not-tested"></span>Gray: Not Tested</div>
+                    <div class="legend-item"><span class="legend-swatch none"></span>White: No Data</div>
+                  </div>
+                </div>
+
+                <div class="card" style="padding: 18px;">
+                  <div class="panel-head">
+                    <div>
+                      <small>Selected Date</small>
+                      <h3>선택 날짜 실험 요약</h3>
+                      <p>날짜를 클릭하면 해당 날짜의 시험 장비 목록과 상태를 표시합니다.</p>
+                    </div>
+                  </div>
+                  <div id="selectedDatePanel" class="selected-date-panel"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <small>Status Chart</small>
+                <h3>종합 판정별 장비 수</h3>
+              </div>
+            </div>
+            <div class="bar-list" id="statusChart"></div>
+          </div>
+
+          <div class="chart-grid">
+            <div class="card">
+              <div class="panel-head">
+                <div>
+                  <small>Software</small>
+                  <h3>SW Version 분포</h3>
+                </div>
+              </div>
+              <div class="bar-list" id="softwareChart"></div>
+            </div>
+            <div class="card">
+              <div class="panel-head">
+                <div>
+                  <small>Firmware</small>
+                  <h3>FW Version 분포</h3>
+                </div>
+              </div>
+              <div class="bar-list" id="firmwareChart"></div>
+            </div>
+            <div class="card">
+              <div class="panel-head">
+                <div>
+                  <small>Extraction Kits</small>
+                  <h3>추출키트 제품번호별 사용 현황</h3>
+                </div>
+              </div>
+              <div class="bar-list" id="extractionChart"></div>
+            </div>
+            <div class="card">
+              <div class="panel-head">
+                <div>
+                  <small>Diagnostic Kits</small>
+                  <h3>진단키트 제품번호별 사용 현황</h3>
+                </div>
+              </div>
+              <div class="bar-list" id="diagnosticChart"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <small>Recent Updates</small>
+                <h3>최근 업데이트 장비</h3>
+                <p>최종 수정자와 수정 시각 기준으로 최신 변경 장비를 확인합니다.</p>
+              </div>
+            </div>
+            <div class="scroll-panel">
+              <table class="status-table">
+                <thead>
+                  <tr>
+                    <th>장비 ID</th>
+                    <th>담당자</th>
+                    <th>최종 수정자</th>
+                    <th>시험일자</th>
+                    <th>판정</th>
+                    <th>업데이트</th>
+                  </tr>
+                </thead>
+                <tbody id="recentUpdatesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="section-results">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <small>Search & Filter</small>
+              <h3>장비 결과 검색</h3>
+              <p>장비 ID, Serial No, 담당자, 상태, 버전, 키트, 시험일자 범위로 필터링합니다.</p>
+            </div>
+          </div>
+
+          <div class="filter-grid">
+            <div class="field">
+              <label for="filterEquipmentId">장비 ID 검색</label>
+              <input id="filterEquipmentId" type="text" placeholder="48LH-20-001" />
+            </div>
+            <div class="field">
+              <label for="filterSerialNo">Serial No 검색</label>
+              <input id="filterSerialNo" type="text" placeholder="48LH2026001" />
+            </div>
+            <div class="field">
+              <label for="filterOwner">담당자</label>
+              <select id="filterOwner"></select>
+            </div>
+            <div class="field">
+              <label for="filterStatus">종합 판정</label>
+              <select id="filterStatus"></select>
+            </div>
+            <div class="field">
+              <label for="filterSw">SW Version</label>
+              <select id="filterSw"></select>
+            </div>
+            <div class="field">
+              <label for="filterFw">FW Version</label>
+              <select id="filterFw"></select>
+            </div>
+            <div class="field">
+              <label for="filterExtraction">추출키트 제품번호</label>
+              <select id="filterExtraction"></select>
+            </div>
+            <div class="field">
+              <label for="filterDiagnostic">진단키트 제품번호</label>
+              <select id="filterDiagnostic"></select>
+            </div>
+            <div class="field">
+              <label for="filterStartDate">시험일자 시작</label>
+              <input id="filterStartDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="filterEndDate">시험일자 종료</label>
+              <input id="filterEndDate" type="date" />
+            </div>
+          </div>
+
+          <div class="toolbar" style="margin-top:16px;">
+            <button class="btn secondary" id="resetFiltersButton">필터 초기화</button>
+            <div class="info-box" id="filterSummary">전체 장비를 표시합니다.</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <div class="panel-head">
+            <div>
+              <small>Result Table</small>
+              <h3>장비별 실험 결과 목록</h3>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>장비 ID</th>
+                  <th>생산 번호</th>
+                  <th>Serial No</th>
+                  <th>담당자</th>
+                  <th>시험일자</th>
+                  <th>추출키트 제품번호</th>
+                  <th>추출키트 Lot No</th>
+                  <th>진단키트 제품번호</th>
+                  <th>진단키트 Lot No</th>
+                  <th>SW Version</th>
+                  <th>FW Version</th>
+                  <th>종합 판정</th>
+                  <th>주요 실패 항목</th>
+                  <th>특이사항</th>
+                  <th>최종 수정자</th>
+                  <th>최종 수정일시</th>
+                  <th>상세 보기</th>
+                  <th>빠른 수정</th>
+                  <th>삭제</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="section-register">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <small>Register / Edit</small>
+              <h3>실험 결과 등록 / 수정</h3>
+              <p>등록 모드와 수정 모드를 구분하고, 수정 모드에서는 같은 equipmentId 기준으로 즉시 덮어씁니다.</p>
+            </div>
+          </div>
+
+          <div id="editModeBanner"></div>
+          <div id="formMessage"></div>
+
+          <form id="resultForm">
+            <div class="section-block">
+              <h3>장비 기본 정보</h3>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="equipmentId">장비 ID *</label>
+                  <input id="equipmentId" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="serialNo">Serial No</label>
+                  <input id="serialNo" type="text" />
+                </div>
+                <div class="field">
+                  <label for="productionNo">생산 번호</label>
+                  <input id="productionNo" type="text" />
+                </div>
+                <div class="field">
+                  <label for="owner">담당자 *</label>
+                  <select id="owner" required></select>
+                </div>
+                <div class="field">
+                  <label for="experimenter">실험자 *</label>
+                  <select id="experimenter" required></select>
+                </div>
+                <div class="field">
+                  <label for="manager">관리자 *</label>
+                  <select id="manager" required></select>
+                </div>
+                <div class="field">
+                  <label for="testDate">시험일자 *</label>
+                  <input id="testDate" type="date" required />
+                </div>
+              </div>
+            </div>
+
+            <div class="section-block">
+              <h3>Kit 정보</h3>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="extractionKitProductNo">추출키트 제품번호 *</label>
+                  <input id="extractionKitProductNo" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="extractionKitLotNo">추출키트 Lot No</label>
+                  <input id="extractionKitLotNo" type="text" />
+                </div>
+                <div class="field">
+                  <label for="extractionKitExpiryDate">추출키트 유효기간</label>
+                  <input id="extractionKitExpiryDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="diagnosticKitProductNo">진단키트 제품번호 *</label>
+                  <input id="diagnosticKitProductNo" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="diagnosticKitLotNo">진단키트 Lot No</label>
+                  <input id="diagnosticKitLotNo" type="text" />
+                </div>
+                <div class="field">
+                  <label for="diagnosticKitExpiryDate">진단키트 유효기간</label>
+                  <input id="diagnosticKitExpiryDate" type="date" />
+                </div>
+              </div>
+            </div>
+
+            <div class="section-block">
+              <h3>Version 및 판정 정보</h3>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="softwareVersion">Software Version</label>
+                  <input id="softwareVersion" type="text" />
+                </div>
+                <div class="field">
+                  <label for="firmwareVersion">Firmware Version</label>
+                  <input id="firmwareVersion" type="text" />
+                </div>
+                <div class="field">
+                  <label for="overallStatus">종합 판정 *</label>
+                  <select id="overallStatus" required>
+                    <option value="">선택</option>
+                    <option value="PASS">PASS</option>
+                    <option value="FAIL">FAIL</option>
+                    <option value="WARNING">WARNING</option>
+                    <option value="NOT_TESTED">NOT_TESTED</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="reviewStatus">검토 상태</label>
+                  <select id="reviewStatus">
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="REVIEWED">REVIEWED</option>
+                    <option value="APPROVED">APPROVED</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-block">
+              <h3>시험 항목별 결과</h3>
+              <div class="table-wrap">
+                <table class="test-results-table">
+                  <thead>
+                    <tr>
+                      <th>시험 항목</th>
+                      <th>측정값</th>
+                      <th>기준값</th>
+                      <th>단위</th>
+                      <th>판정</th>
+                      <th>비고</th>
+                    </tr>
+                  </thead>
+                  <tbody id="testResultsFormBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section-block">
+              <h3>이슈 및 검토 정보</h3>
+              <div class="form-grid">
+                <div class="field full">
+                  <label for="majorFailureItems">주요 실패 항목</label>
+                  <textarea id="majorFailureItems"></textarea>
+                </div>
+                <div class="field full">
+                  <label for="issues">오류사항</label>
+                  <textarea id="issues"></textarea>
+                </div>
+                <div class="field full">
+                  <label for="specialNotes">특이사항</label>
+                  <textarea id="specialNotes"></textarea>
+                </div>
+                <div class="field full">
+                  <label for="actionItems">조치사항</label>
+                  <textarea id="actionItems"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <button type="submit" class="btn success" id="submitButton">신규 저장</button>
+              <button type="button" class="btn secondary" id="cancelEditButton" style="display:none;">수정 취소</button>
+              <button type="button" class="btn secondary" id="resetFormButton">새 입력으로 초기화</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="section" id="section-data">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <small>Data Controls</small>
+              <h3>JSON Import / Export / CSV Export</h3>
+              <p>현재 데이터를 JSON으로 저장하거나 다시 불러오고, CSV로 내보낼 수 있습니다.</p>
+            </div>
+          </div>
+          <div id="dataMessage"></div>
+          <div class="toolbar">
+            <button class="btn" id="exportJsonButton">JSON Export</button>
+            <label class="file-label secondary" for="importJsonInput">JSON Import</label>
+            <input class="hidden-input" id="importJsonInput" type="file" accept=".json,application/json" />
+            <button class="btn secondary" id="exportCsvButton">CSV Export</button>
+            <button class="btn warning" id="restoreSampleButton">Sample Data 복원</button>
+            <button class="btn danger" id="clearStorageButton">localStorage 초기화</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <div class="panel-head">
+            <div>
+              <small>Storage Status</small>
+              <h3>현재 저장 상태</h3>
+            </div>
+          </div>
+          <div id="storageSummary" class="info-box"></div>
+        </div>
+      </section>
+
+      <section class="section" id="section-about">
+        <div class="about-grid">
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <small>About</small>
+                <h3>48LH Liquid Handler Dashboard</h3>
+              </div>
+            </div>
+            <p>이 사이트는 48LH Liquid Handler 양산 장비별 실험 결과, Kit 정보, 버전, 오류사항, 특이사항을 관리하기 위한 내부 공유용 정적 대시보드 예시입니다.</p>
+            <ul class="list">
+              <li>월간 Calendar Dashboard와 날짜별 실험 요약 제공</li>
+              <li>장비 목록, 캘린더 날짜 목록, 상세 모달에서 즉시 수정 가능</li>
+              <li>localStorage 기반 저장, JSON import/export, CSV export 지원</li>
+              <li>로그인 없는 정적 구조로 GitHub Pages에서 바로 동작</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <small>Operations</small>
+                <h3>운영 및 확장 참고</h3>
+              </div>
+            </div>
+            <ul class="list">
+              <li>담당자, 실험자, 관리자 선택지는 `최슬아`, `맹효진` 두 명으로 제한됩니다.</li>
+              <li>현재 버전은 사용자 인증 없이 동작하므로 실제 권한 제어는 포함하지 않습니다.</li>
+              <li>여러 사용자가 같은 데이터를 공유하려면 외부 저장소 또는 사내 API 연동이 필요합니다.</li>
+              <li>향후 audit trail, 사용자 권한, PDF report export를 추가할 수 있습니다.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="detailModal">
+    <div class="modal-card">
+      <div class="panel-head">
+        <div>
+          <small>Detail View</small>
+          <h3 id="detailTitle">장비 상세 정보</h3>
+          <p id="detailSubtitle">선택한 장비의 실험 결과와 최종 수정 정보를 확인합니다.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="detailEditButton">수정하기</button>
+          <button class="btn secondary" id="closeDetailButton">닫기</button>
+        </div>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "dashboard48lhData";
+    const MANAGER_OPTIONS = ["최슬아", "맹효진"];
+    const TEST_TEMPLATES = [
+      { category: "Liquid Handling", testName: "Tip pickup test", spec: "No missing tip", unit: "" },
+      { category: "Liquid Handling", testName: "Liquid aspiration test", spec: "Within target volume", unit: "uL" },
+      { category: "Liquid Handling", testName: "Liquid dispense test", spec: "Within target volume", unit: "uL" },
+      { category: "Calibration", testName: "Position accuracy test", spec: "Within XY tolerance", unit: "mm" },
+      { category: "System", testName: "Barcode scan test", spec: "Readable within 1 attempt", unit: "" },
+      { category: "Calibration", testName: "Deck calibration check", spec: "Calibrated", unit: "" },
+      { category: "Mechanical", testName: "Pump pressure check", spec: "Stable pressure band", unit: "kPa" },
+      { category: "Quality", testName: "Contamination check", spec: "No carry-over", unit: "" },
+      { category: "Software", testName: "Software communication test", spec: "Stable communication", unit: "" },
+      { category: "Firmware", testName: "Firmware response test", spec: "No timeout", unit: "ms" }
+    ];
+
+    const statusConfig = {
+      PASS: { label: "PASS", className: "pass" },
+      FAIL: { label: "FAIL", className: "fail" },
+      WARNING: { label: "WARNING", className: "warning" },
+      NOT_TESTED: { label: "NOT_TESTED", className: "not-tested" },
+      "N/A": { label: "N/A", className: "not-tested" }
+    };
+
+    const appState = {
+      records: [],
+      filters: {
+        equipmentId: "",
+        serialNo: "",
+        owner: "",
+        status: "",
+        softwareVersion: "",
+        firmwareVersion: "",
+        extractionKitProductNo: "",
+        diagnosticKitProductNo: "",
+        startDate: "",
+        endDate: ""
+      },
+      activeSection: "dashboard",
+      calendarDate: new Date(2026, 5, 1),
+      selectedDate: "",
+      editingEquipmentId: null,
+      detailRecordId: null
+    };
+
+    function formatDateTime(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      return year + "-" + month + "-" + day + " " + hours + ":" + minutes;
+    }
+
+    function formatLocalDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return year + "-" + month + "-" + day;
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function createBadge(status) {
+      const config = statusConfig[status] || statusConfig.NOT_TESTED;
+      return '<span class="badge ' + config.className + '">' + config.label + "</span>";
+    }
+
+    function showMessage(targetId, type, message) {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      if (!message) {
+        target.innerHTML = "";
+        return;
+      }
+      const className = type === "error" ? "error-box" : (type === "success" ? "success-box" : "info-box");
+      target.innerHTML = '<div class="' + className + '">' + escapeHtml(message).replace(/\n/g, "<br>") + "</div>";
+    }
+
+    function renderSelectOptions(id, values, placeholder, selected) {
+      const select = document.getElementById(id);
+      select.innerHTML = ['<option value="">' + escapeHtml(placeholder) + "</option>"].concat(values.map(function(value) {
+        const selectedAttr = selected === value ? " selected" : "";
+        return '<option value="' + escapeHtml(value) + '"' + selectedAttr + ">" + escapeHtml(value) + "</option>";
+      })).join("");
+      if (selected) {
+        select.value = selected;
+      }
+    }
+
+    function buildDefaultTestResults(seed, overallStatus) {
+      return TEST_TEMPLATES.map(function(template, index) {
+        let status = "PASS";
+        let measuredValue = template.unit ? String(100 + ((seed + index) % 7)) : "OK";
+        let note = "Dummy sample data";
+
+        if (overallStatus === "FAIL" && (template.testName === "Liquid dispense test" || (seed % 2 === 0 && template.testName === "Deck calibration check"))) {
+          status = "FAIL";
+          measuredValue = template.unit ? String(88 + (index % 3)) : "Mismatch";
+          note = "Sample fail event";
+        } else if (overallStatus === "WARNING" && (template.testName === "Pump pressure check" || template.testName === "Software communication test")) {
+          status = "FAIL" === status ? status : "PASS";
+          if (template.testName === "Pump pressure check") {
+            measuredValue = "121";
+            note = "Near threshold in sample data";
+          }
+        }
+
+        if (overallStatus === "NOT_TESTED") {
+          status = "N/A";
+          measuredValue = "";
+          note = "Not tested yet";
+        }
+
+        return {
+          category: template.category,
+          testName: template.testName,
+          measuredValue: measuredValue,
+          spec: template.spec,
+          unit: template.unit,
+          status: status,
+          note: note
+        };
+      });
+    }
+
+    function generateSampleData() {
+      const dateDistribution = [
+        "2026-06-03", "2026-06-03",
+        "2026-06-04", "2026-06-04", "2026-06-04",
+        "2026-06-05",
+        "2026-06-09", "2026-06-09", "2026-06-09", "2026-06-09",
+        "2026-06-10", "2026-06-10",
+        "2026-06-11", "2026-06-11", "2026-06-11",
+        "2026-06-12", "2026-06-12",
+        "2026-06-13", "2026-06-13", "2026-06-13"
+      ];
+      const statuses = [
+        "PASS", "WARNING",
+        "PASS", "FAIL", "NOT_TESTED",
+        "PASS",
+        "FAIL", "WARNING", "PASS", "NOT_TESTED",
+        "PASS", "FAIL",
+        "WARNING", "PASS", "FAIL",
+        "PASS", "WARNING",
+        "NOT_TESTED", "PASS", "FAIL"
+      ];
+      const extractionProducts = ["EXT-KIT-001", "EXT-KIT-002", "EXT-KIT-003"];
+      const diagnosticProducts = ["DX-KIT-001", "DX-KIT-002", "DX-KIT-003", "DX-KIT-004"];
+      const swVersions = ["v1.0.0", "v1.0.1", "v1.1.0", "v1.1.2"];
+      const fwVersions = ["fw1.0.0", "fw1.0.3", "fw1.1.0"];
+
+      return Array.from({ length: 20 }, function(_, index) {
+        const number = index + 1;
+        const padded = String(number).padStart(3, "0");
+        const status = statuses[index];
+        const owner = MANAGER_OPTIONS[index % MANAGER_OPTIONS.length];
+        const experimenter = MANAGER_OPTIONS[(index + 1) % MANAGER_OPTIONS.length];
+        const manager = MANAGER_OPTIONS[index % MANAGER_OPTIONS.length];
+        const testDate = status === "NOT_TESTED" ? dateDistribution[index] : dateDistribution[index];
+        const testResults = buildDefaultTestResults(number, status);
+        const failureNames = testResults.filter(function(item) { return item.status === "FAIL"; }).map(function(item) { return item.testName; });
+
+        return {
+          id: "EQ-" + padded,
+          equipmentId: "48LH-20-" + padded,
+          serialNo: "48LH2026" + padded,
+          productionNo: "20-" + padded,
+          owner: owner,
+          experimenter: experimenter,
+          manager: manager,
+          testDate: testDate,
+          extractionKitProductNo: extractionProducts[index % extractionProducts.length],
+          extractionKitLotNo: "EXT-L202606" + String((index % 7) + 1).padStart(2, "0"),
+          extractionKitExpiryDate: index === 4 ? "2026-06-01" : "2027-0" + String((index % 6) + 4) + "-28",
+          diagnosticKitProductNo: diagnosticProducts[index % diagnosticProducts.length],
+          diagnosticKitLotNo: "DX-L202606" + String((index % 8) + 1).padStart(2, "0"),
+          diagnosticKitExpiryDate: index === 18 ? "2026-06-05" : "2027-0" + String((index % 5) + 5) + "-30",
+          softwareVersion: swVersions[index % swVersions.length],
+          firmwareVersion: fwVersions[index % fwVersions.length],
+          overallStatus: status,
+          testResults: testResults,
+          majorFailureItems: status === "FAIL" ? (failureNames.join(", ") || "Liquid dispense test") : "",
+          issues: status === "FAIL" ? "Dummy issue logged for engineering review" : (status === "WARNING" ? "Monitor near-threshold performance" : ""),
+          specialNotes: status === "NOT_TESTED" ? "Installation complete, test pending" : (status === "WARNING" ? "Observed minor drift during repeat run" : "Routine validation sample data"),
+          actionItems: status === "FAIL" ? "Re-calibration and repeat test required" : (status === "WARNING" ? "Repeat verification next shift" : "No action required"),
+          reviewStatus: ["DRAFT", "REVIEWED", "APPROVED"][index % 3],
+          lastModifiedBy: owner,
+          updatedAt: "2026-06-" + String((index % 11) + 3).padStart(2, "0") + " " + String(9 + (index % 6)).padStart(2, "0") + ":" + String((index * 7) % 60).padStart(2, "0")
+        };
+      });
+    }
+
+    function validateOwnerValue(value) {
+      return MANAGER_OPTIONS.indexOf(value) >= 0;
+    }
+
+    function normalizeRecord(record) {
+      const normalized = Object.assign({
+        id: record.id || record.equipmentId,
+        serialNo: "",
+        productionNo: "",
+        owner: "",
+        experimenter: "",
+        manager: "",
+        extractionKitProductNo: "",
+        extractionKitLotNo: "",
+        extractionKitExpiryDate: "",
+        diagnosticKitProductNo: "",
+        diagnosticKitLotNo: "",
+        diagnosticKitExpiryDate: "",
+        softwareVersion: "",
+        firmwareVersion: "",
+        overallStatus: "NOT_TESTED",
+        testResults: [],
+        majorFailureItems: "",
+        issues: "",
+        specialNotes: "",
+        actionItems: "",
+        reviewStatus: "DRAFT",
+        lastModifiedBy: record.owner || "",
+        updatedAt: formatDateTime(new Date())
+      }, record);
+
+      normalized.id = normalized.id || normalized.equipmentId;
+      normalized.testResults = Array.isArray(normalized.testResults) && normalized.testResults.length ? normalized.testResults : TEST_TEMPLATES.map(function(template) {
+        return {
+          category: template.category,
+          testName: template.testName,
+          measuredValue: "",
+          spec: template.spec,
+          unit: template.unit,
+          status: "N/A",
+          note: ""
+        };
+      });
+      return normalized;
+    }
+
+    function validateRecordShape(record) {
+      return record
+        && typeof record === "object"
+        && typeof record.equipmentId === "string"
+        && typeof record.owner === "string"
+        && typeof record.overallStatus === "string"
+        && Array.isArray(record.testResults);
+    }
+
+    function saveToLocalStorage(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        return true;
+      } catch (error) {
+        showMessage("dataMessage", "error", "localStorage 저장 중 오류가 발생했습니다: " + error.message);
+        return false;
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const sample = generateSampleData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
+          return sample;
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+          throw new Error("저장된 데이터 형식이 올바르지 않습니다.");
+        }
+        return parsed.filter(validateRecordShape).map(normalizeRecord);
+      } catch (error) {
+        const sample = generateSampleData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
+        alert("저장된 데이터를 불러오는 중 오류가 발생했습니다. 샘플 데이터로 복원합니다.\n" + error.message);
+        return sample;
+      }
+    }
+
+    function getStatusCounts(records) {
+      return records.reduce(function(acc, record) {
+        acc[record.overallStatus] = (acc[record.overallStatus] || 0) + 1;
+        return acc;
+      }, { PASS: 0, FAIL: 0, WARNING: 0, NOT_TESTED: 0 });
+    }
+
+    function countBy(records, field) {
+      return records.reduce(function(acc, record) {
+        const key = record[field] || "N/A";
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
+    function sortEntries(counts) {
+      return Object.entries(counts).sort(function(a, b) {
+        return b[1] - a[1];
+      });
+    }
+
+    function groupResultsByDate(results) {
+      return results.reduce(function(groups, record) {
+        const key = record.testDate || "";
+        if (!key) {
+          return groups;
+        }
+        if (!groups[key]) {
+          groups[key] = [];
+        }
+        groups[key].push(record);
+        return groups;
+      }, {});
+    }
+
+    function getDateSummary(resultsForDate) {
+      const summary = { total: 0, PASS: 0, FAIL: 0, WARNING: 0, NOT_TESTED: 0 };
+      (resultsForDate || []).forEach(function(record) {
+        summary.total += 1;
+        if (summary[record.overallStatus] !== undefined) {
+          summary[record.overallStatus] += 1;
+        }
+      });
+      return summary;
+    }
+
+    function getDateStatus(summary) {
+      if (!summary || !summary.total) return "NO_DATA";
+      if (summary.FAIL > 0) return "FAIL";
+      if (summary.WARNING > 0) return "WARNING";
+      if (summary.NOT_TESTED > 0) return "NOT_TESTED";
+      if (summary.PASS > 0) return "PASS";
+      return "NO_DATA";
+    }
+
+    function renderSummaryCards(records) {
+      const counts = getStatusCounts(records);
+      const total = records.length;
+      const tested = counts.PASS + counts.FAIL + counts.WARNING;
+      const completionRate = total ? Math.round((tested / total) * 100) : 0;
+      const cards = [
+        { key: "total", label: "Total Equipment", value: total, note: "전체 등록 장비 수" },
+        { key: "pass", label: "Pass", value: counts.PASS, note: "정상 판정 장비" },
+        { key: "fail", label: "Fail", value: counts.FAIL, note: "재검토 필요 장비" },
+        { key: "warning", label: "Warning", value: counts.WARNING, note: "모니터링 필요 장비" },
+        { key: "not-tested", label: "Not Tested", value: counts.NOT_TESTED, note: "시험 대기 장비" },
+        { key: "completion", label: "Completion Rate", value: completionRate + "%", note: "시험 완료율" }
+      ];
+
+      document.getElementById("summaryCards").innerHTML = cards.map(function(card) {
+        return '<div class="card summary-card ' + card.key + '"><small>' + card.label + "</small><strong>" + card.value + "</strong><span>" + card.note + "</span></div>";
+      }).join("");
+    }
+
+    function renderBarChart(elementId, counts, gradient) {
+      const entries = Array.isArray(counts) ? counts : sortEntries(counts);
+      const max = entries.reduce(function(highest, entry) { return Math.max(highest, entry[1]); }, 1);
+      document.getElementById(elementId).innerHTML = entries.map(function(entry) {
+        const width = (entry[1] / max) * 100;
+        return '<div class="bar-row"><div class="bar-meta"><span>' + escapeHtml(entry[0]) + '</span><strong>' + entry[1] + '</strong></div><div class="bar-track"><div class="bar-fill" style="width:' + width + '%;background:' + gradient + ';"></div></div></div>';
+      }).join("");
+    }
+
+    function renderRecentUpdates(records) {
+      const sorted = records.slice().sort(function(a, b) {
+        return String(b.updatedAt).localeCompare(String(a.updatedAt));
+      }).slice(0, 8);
+
+      document.getElementById("recentUpdatesBody").innerHTML = sorted.map(function(record) {
+        return "<tr>"
+          + "<td>" + escapeHtml(record.equipmentId) + "</td>"
+          + "<td>" + escapeHtml(record.owner) + "</td>"
+          + "<td>" + escapeHtml(record.lastModifiedBy || "-") + "</td>"
+          + "<td>" + escapeHtml(record.testDate || "-") + "</td>"
+          + "<td>" + createBadge(record.overallStatus) + "</td>"
+          + "<td>" + escapeHtml(record.updatedAt || "-") + "</td>"
+          + "</tr>";
+      }).join("");
+    }
+
+    function renderDashboardCharts() {
+      const records = appState.records;
+      const statusCounts = getStatusCounts(records);
+      renderBarChart("statusChart", [
+        ["PASS", statusCounts.PASS],
+        ["FAIL", statusCounts.FAIL],
+        ["WARNING", statusCounts.WARNING],
+        ["NOT_TESTED", statusCounts.NOT_TESTED]
+      ], "linear-gradient(90deg, #203347 0%, #4e9bff 100%)");
+      renderBarChart("softwareChart", countBy(records, "softwareVersion"), "linear-gradient(90deg, #2867f0 0%, #8bb7ff 100%)");
+      renderBarChart("firmwareChart", countBy(records, "firmwareVersion"), "linear-gradient(90deg, #2b78ca 0%, #71b4ee 100%)");
+      renderBarChart("extractionChart", countBy(records, "extractionKitProductNo"), "linear-gradient(90deg, #1b8e58 0%, #72d3a3 100%)");
+      renderBarChart("diagnosticChart", countBy(records, "diagnosticKitProductNo"), "linear-gradient(90deg, #cb8614 0%, #f2c86f 100%)");
+      renderRecentUpdates(records);
+    }
+
+    function renderCalendar(year, month) {
+      const grouped = groupResultsByDate(appState.records);
+      const firstDay = new Date(year, month, 1);
+      const startWeekday = firstDay.getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
+      const monthName = firstDay.toLocaleDateString("ko-KR", { year: "numeric", month: "long" });
+      const todayString = formatLocalDate(new Date());
+      const cells = [];
+
+      document.getElementById("calendarTitle").textContent = monthName;
+
+      for (let i = startWeekday - 1; i >= 0; i -= 1) {
+        const day = prevMonthDays - i;
+        const dateObj = new Date(year, month - 1, day);
+        cells.push(renderCalendarCell(dateObj, grouped, todayString, true));
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const dateObj = new Date(year, month, day);
+        cells.push(renderCalendarCell(dateObj, grouped, todayString, false));
+      }
+
+      while (cells.length % 7 !== 0) {
+        const offset = cells.length - (startWeekday + daysInMonth) + 1;
+        const dateObj = new Date(year, month + 1, offset);
+        cells.push(renderCalendarCell(dateObj, grouped, todayString, true));
+      }
+
+      document.getElementById("calendarGrid").innerHTML = cells.join("");
+    }
+
+    function renderCalendarCell(dateObj, grouped, todayString, isOtherMonth) {
+      const dateString = formatLocalDate(dateObj);
+      const items = grouped[dateString] || [];
+      const summary = getDateSummary(items);
+      const status = getDateStatus(summary);
+      const classNameMap = {
+        PASS: "pass-day",
+        FAIL: "fail-day",
+        WARNING: "warning-day",
+        NOT_TESTED: "not-tested-day",
+        NO_DATA: ""
+      };
+      const classNames = ["calendar-cell"];
+      if (isOtherMonth) classNames.push("other-month");
+      if (dateString === todayString) classNames.push("today");
+      if (appState.selectedDate === dateString) classNames.push("selected");
+      if (classNameMap[status]) classNames.push(classNameMap[status]);
+
+      const equipments = items.slice(0, 3).map(function(record) {
+        return "<span>" + escapeHtml(record.equipmentId) + "</span>";
+      }).join("");
+      const moreCount = items.length > 3 ? '<span>+' + (items.length - 3) + " more</span>" : "";
+      const alertBadge = summary.FAIL > 0
+        ? '<span class="cell-alert fail">FAIL</span>'
+        : (summary.WARNING > 0 ? '<span class="cell-alert warning">WARN</span>' : "");
+
+      return '<button class="' + classNames.join(" ") + '" data-date="' + dateString + '">'
+        + '<div class="cell-top"><span class="date-number">' + dateObj.getDate() + "</span>" + alertBadge + "</div>"
+        + '<div class="cell-content">'
+        + (summary.total ? '<div class="cell-count">' + summary.total + " tests</div>" : '<div class="cell-count muted">No data</div>')
+        + (summary.total ? '<div class="cell-meta"><span>P ' + summary.PASS + "</span><span>F " + summary.FAIL + "</span><span>W " + summary.WARNING + "</span><span>N " + summary.NOT_TESTED + "</span></div>" : "")
+        + '<div class="cell-equipment">' + equipments + moreCount + "</div>"
+        + "</div></button>";
+    }
+
+    function renderSelectedDatePanel(dateString) {
+      const panel = document.getElementById("selectedDatePanel");
+      if (!dateString) {
+        panel.innerHTML = '<div class="info-box">Calendar에서 날짜를 클릭하면 해당 날짜의 실험 결과 목록을 확인할 수 있습니다.</div>';
+        return;
+      }
+
+      const grouped = groupResultsByDate(appState.records);
+      const records = grouped[dateString] || [];
+      const summary = getDateSummary(records);
+
+      if (!records.length) {
+        panel.innerHTML = '<div class="info-box"><strong>' + escapeHtml(dateString) + '</strong>에는 등록된 실험 결과가 없습니다.</div>';
+        return;
+      }
+
+      panel.innerHTML = ''
+        + '<div><strong>' + escapeHtml(dateString) + '</strong> / 총 ' + summary.total + "건</div>"
+        + '<div class="selected-date-summary">'
+        + miniSummaryHtml("PASS", summary.PASS)
+        + miniSummaryHtml("FAIL", summary.FAIL)
+        + miniSummaryHtml("WARNING", summary.WARNING)
+        + miniSummaryHtml("NOT_TESTED", summary.NOT_TESTED)
+        + "</div>"
+        + '<div class="selected-date-list">'
+        + records.map(function(record) {
+          return '<div class="date-record-card">'
+            + '<div class="panel-head" style="margin-bottom:8px;"><div><h4>' + escapeHtml(record.equipmentId) + '</h4><p>' + escapeHtml(record.serialNo) + " / " + createBadge(record.overallStatus) + '</p></div></div>'
+            + '<div class="date-record-meta">'
+            + kvInline("담당자", record.owner)
+            + kvInline("추출키트", record.extractionKitProductNo)
+            + kvInline("진단키트", record.diagnosticKitProductNo)
+            + kvInline("SW / FW", (record.softwareVersion || "-") + " / " + (record.firmwareVersion || "-"))
+            + kvInline("주요 실패 항목", record.majorFailureItems || "-")
+            + kvInline("특이사항", record.specialNotes || "-")
+            + "</div>"
+            + '<div class="toolbar">'
+            + '<button class="mini-btn" data-action="detail-from-date" data-id="' + escapeHtml(record.id) + '">상세 보기</button>'
+            + '<button class="mini-btn" data-action="edit-from-date" data-id="' + escapeHtml(record.id) + '">바로 수정</button>'
+            + "</div></div>";
+        }).join("")
+        + "</div>";
+    }
+
+    function miniSummaryHtml(label, value) {
+      return '<div class="mini-summary"><small class="muted">' + label + '</small><strong>' + value + "</strong></div>";
+    }
+
+    function kvInline(label, value) {
+      return '<div class="kv-inline"><strong>' + escapeHtml(label) + '</strong><span>' + escapeHtml(value) + "</span></div>";
+    }
+
+    function applyFilters(records) {
+      const f = appState.filters;
+      return records.filter(function(record) {
+        const equipmentMatch = !f.equipmentId || record.equipmentId.toLowerCase().includes(f.equipmentId.toLowerCase());
+        const serialMatch = !f.serialNo || record.serialNo.toLowerCase().includes(f.serialNo.toLowerCase());
+        const ownerMatch = !f.owner || record.owner === f.owner;
+        const statusMatch = !f.status || record.overallStatus === f.status;
+        const swMatch = !f.softwareVersion || record.softwareVersion === f.softwareVersion;
+        const fwMatch = !f.firmwareVersion || record.firmwareVersion === f.firmwareVersion;
+        const extractionMatch = !f.extractionKitProductNo || record.extractionKitProductNo === f.extractionKitProductNo;
+        const diagnosticMatch = !f.diagnosticKitProductNo || record.diagnosticKitProductNo === f.diagnosticKitProductNo;
+        const startMatch = !f.startDate || (record.testDate && record.testDate >= f.startDate);
+        const endMatch = !f.endDate || (record.testDate && record.testDate <= f.endDate);
+        return equipmentMatch && serialMatch && ownerMatch && statusMatch && swMatch && fwMatch && extractionMatch && diagnosticMatch && startMatch && endMatch;
+      });
+    }
+
+    function uniqueValues(records, field) {
+      return Array.from(new Set(records.map(function(record) {
+        return record[field] || "";
+      }).filter(Boolean))).sort();
+    }
+
+    function fillFilterSelect(id, values, selected) {
+      renderSelectOptions(id, values, "전체", selected);
+    }
+
+    function renderFilterOptions() {
+      fillFilterSelect("filterOwner", MANAGER_OPTIONS, appState.filters.owner);
+      fillFilterSelect("filterStatus", ["PASS", "FAIL", "WARNING", "NOT_TESTED"], appState.filters.status);
+      fillFilterSelect("filterSw", uniqueValues(appState.records, "softwareVersion"), appState.filters.softwareVersion);
+      fillFilterSelect("filterFw", uniqueValues(appState.records, "firmwareVersion"), appState.filters.firmwareVersion);
+      fillFilterSelect("filterExtraction", uniqueValues(appState.records, "extractionKitProductNo"), appState.filters.extractionKitProductNo);
+      fillFilterSelect("filterDiagnostic", uniqueValues(appState.records, "diagnosticKitProductNo"), appState.filters.diagnosticKitProductNo);
+    }
+
+    function hasExpiryWarning(record) {
+      return {
+        extraction: Boolean(record.testDate && record.extractionKitExpiryDate && record.extractionKitExpiryDate < record.testDate),
+        diagnostic: Boolean(record.testDate && record.diagnosticKitExpiryDate && record.diagnosticKitExpiryDate < record.testDate)
+      };
+    }
+
+    function renderResultsTable() {
+      const filtered = applyFilters(appState.records).sort(function(a, b) {
+        return a.equipmentId.localeCompare(b.equipmentId);
+      });
+
+      document.getElementById("resultsTableBody").innerHTML = filtered.map(function(record) {
+        const warning = hasExpiryWarning(record);
+        return "<tr>"
+          + "<td>" + escapeHtml(record.equipmentId) + "</td>"
+          + "<td>" + escapeHtml(record.productionNo) + "</td>"
+          + "<td>" + escapeHtml(record.serialNo) + "</td>"
+          + "<td>" + escapeHtml(record.owner) + "</td>"
+          + "<td>" + escapeHtml(record.testDate || "-") + "</td>"
+          + "<td>" + escapeHtml(record.extractionKitProductNo) + (warning.extraction ? '<div class="warning-text">Expiry Warning</div>' : "") + "</td>"
+          + "<td>" + escapeHtml(record.extractionKitLotNo) + "</td>"
+          + "<td>" + escapeHtml(record.diagnosticKitProductNo) + (warning.diagnostic ? '<div class="warning-text">Expiry Warning</div>' : "") + "</td>"
+          + "<td>" + escapeHtml(record.diagnosticKitLotNo) + "</td>"
+          + "<td>" + escapeHtml(record.softwareVersion || "-") + "</td>"
+          + "<td>" + escapeHtml(record.firmwareVersion || "-") + "</td>"
+          + "<td>" + createBadge(record.overallStatus) + "</td>"
+          + "<td>" + escapeHtml(record.majorFailureItems || "-") + "</td>"
+          + "<td>" + escapeHtml(record.specialNotes || "-") + "</td>"
+          + "<td>" + escapeHtml(record.lastModifiedBy || "-") + "</td>"
+          + "<td>" + escapeHtml(record.updatedAt || "-") + "</td>"
+          + '<td><button class="mini-btn" data-action="detail" data-id="' + escapeHtml(record.id) + '">상세 보기</button></td>'
+          + '<td><button class="mini-btn" data-action="edit" data-id="' + escapeHtml(record.id) + '">Edit</button></td>'
+          + '<td><button class="mini-btn" data-action="delete" data-id="' + escapeHtml(record.id) + '">삭제</button></td>'
+          + "</tr>";
+      }).join("");
+
+      document.getElementById("filterSummary").textContent = "총 " + filtered.length + "대의 장비가 현재 필터 조건과 일치합니다.";
+    }
+
+    function renderTestResultsFormRows(testResults) {
+      const rows = (testResults || []).map(function(item, index) {
+        return "<tr>"
+          + "<td><strong>" + escapeHtml(item.testName) + '</strong><div class="muted">' + escapeHtml(item.category) + "</div></td>"
+          + '<td><input data-role="test-measured" data-index="' + index + '" value="' + escapeHtml(item.measuredValue || "") + '" /></td>'
+          + '<td><input data-role="test-spec" data-index="' + index + '" value="' + escapeHtml(item.spec || "") + '" /></td>'
+          + '<td><input data-role="test-unit" data-index="' + index + '" value="' + escapeHtml(item.unit || "") + '" readonly /></td>'
+          + '<td><select data-role="test-status" data-index="' + index + '">'
+          + '<option value="PASS"' + (item.status === "PASS" ? " selected" : "") + ">PASS</option>"
+          + '<option value="FAIL"' + (item.status === "FAIL" ? " selected" : "") + ">FAIL</option>"
+          + '<option value="N/A"' + (item.status === "N/A" ? " selected" : "") + ">N/A</option>"
+          + "</select></td>"
+          + '<td><input data-role="test-note" data-index="' + index + '" value="' + escapeHtml(item.note || "") + '" /></td>'
+          + "</tr>";
+      }).join("");
+      document.getElementById("testResultsFormBody").innerHTML = rows;
+    }
+
+    function getDefaultFormTestResults() {
+      return TEST_TEMPLATES.map(function(template) {
+        return {
+          category: template.category,
+          testName: template.testName,
+          measuredValue: "",
+          spec: template.spec,
+          unit: template.unit,
+          status: "PASS",
+          note: ""
+        };
+      });
+    }
+
+    function collectTestResultsFromForm() {
+      return TEST_TEMPLATES.map(function(template, index) {
+        return {
+          category: template.category,
+          testName: template.testName,
+          measuredValue: document.querySelector('[data-role="test-measured"][data-index="' + index + '"]').value.trim(),
+          spec: document.querySelector('[data-role="test-spec"][data-index="' + index + '"]').value.trim(),
+          unit: template.unit,
+          status: document.querySelector('[data-role="test-status"][data-index="' + index + '"]').value,
+          note: document.querySelector('[data-role="test-note"][data-index="' + index + '"]').value.trim()
+        };
+      });
+    }
+
+    function resetForm(message) {
+      document.getElementById("resultForm").reset();
+      renderSelectOptions("owner", MANAGER_OPTIONS, "담당자 선택", "");
+      renderSelectOptions("experimenter", MANAGER_OPTIONS, "실험자 선택", "");
+      renderSelectOptions("manager", MANAGER_OPTIONS, "관리자 선택", "");
+      document.getElementById("reviewStatus").value = "DRAFT";
+      document.getElementById("equipmentId").readOnly = false;
+      renderTestResultsFormRows(getDefaultFormTestResults());
+      appState.editingEquipmentId = null;
+      updateEditModeBanner();
+      showMessage("formMessage", "info", message || "새 장비 결과를 입력할 수 있습니다.");
+    }
+
+    function updateEditModeBanner() {
+      const banner = document.getElementById("editModeBanner");
+      const submitButton = document.getElementById("submitButton");
+      const cancelEditButton = document.getElementById("cancelEditButton");
+      if (appState.editingEquipmentId) {
+        banner.innerHTML = '<div class="info-box">현재 수정 중인 장비: <strong>' + escapeHtml(appState.editingEquipmentId) + "</strong></div>";
+        submitButton.textContent = "수정 저장";
+        cancelEditButton.style.display = "inline-flex";
+      } else {
+        banner.innerHTML = "";
+        submitButton.textContent = "신규 저장";
+        cancelEditButton.style.display = "none";
+      }
+    }
+
+    function fillForm(record) {
+      document.getElementById("equipmentId").value = record.equipmentId;
+      document.getElementById("equipmentId").readOnly = true;
+      document.getElementById("serialNo").value = record.serialNo || "";
+      document.getElementById("productionNo").value = record.productionNo || "";
+      renderSelectOptions("owner", MANAGER_OPTIONS, "담당자 선택", record.owner);
+      renderSelectOptions("experimenter", MANAGER_OPTIONS, "실험자 선택", record.experimenter || record.owner);
+      renderSelectOptions("manager", MANAGER_OPTIONS, "관리자 선택", record.manager || record.owner);
+      document.getElementById("testDate").value = record.testDate || "";
+      document.getElementById("extractionKitProductNo").value = record.extractionKitProductNo || "";
+      document.getElementById("extractionKitLotNo").value = record.extractionKitLotNo || "";
+      document.getElementById("extractionKitExpiryDate").value = record.extractionKitExpiryDate || "";
+      document.getElementById("diagnosticKitProductNo").value = record.diagnosticKitProductNo || "";
+      document.getElementById("diagnosticKitLotNo").value = record.diagnosticKitLotNo || "";
+      document.getElementById("diagnosticKitExpiryDate").value = record.diagnosticKitExpiryDate || "";
+      document.getElementById("softwareVersion").value = record.softwareVersion || "";
+      document.getElementById("firmwareVersion").value = record.firmwareVersion || "";
+      document.getElementById("overallStatus").value = record.overallStatus || "";
+      document.getElementById("reviewStatus").value = record.reviewStatus || "DRAFT";
+      document.getElementById("majorFailureItems").value = record.majorFailureItems || "";
+      document.getElementById("issues").value = record.issues || "";
+      document.getElementById("specialNotes").value = record.specialNotes || "";
+      document.getElementById("actionItems").value = record.actionItems || "";
+      renderTestResultsFormRows(record.testResults);
+      appState.editingEquipmentId = record.equipmentId;
+      updateEditModeBanner();
+      showMessage("formMessage", "info", record.equipmentId + " 데이터를 수정 중입니다.");
+    }
+
+    function buildRecordFromForm() {
+      return normalizeRecord({
+        id: document.getElementById("equipmentId").value.trim(),
+        equipmentId: document.getElementById("equipmentId").value.trim(),
+        serialNo: document.getElementById("serialNo").value.trim(),
+        productionNo: document.getElementById("productionNo").value.trim(),
+        owner: document.getElementById("owner").value,
+        experimenter: document.getElementById("experimenter").value,
+        manager: document.getElementById("manager").value,
+        testDate: document.getElementById("testDate").value,
+        extractionKitProductNo: document.getElementById("extractionKitProductNo").value.trim(),
+        extractionKitLotNo: document.getElementById("extractionKitLotNo").value.trim(),
+        extractionKitExpiryDate: document.getElementById("extractionKitExpiryDate").value,
+        diagnosticKitProductNo: document.getElementById("diagnosticKitProductNo").value.trim(),
+        diagnosticKitLotNo: document.getElementById("diagnosticKitLotNo").value.trim(),
+        diagnosticKitExpiryDate: document.getElementById("diagnosticKitExpiryDate").value,
+        softwareVersion: document.getElementById("softwareVersion").value.trim(),
+        firmwareVersion: document.getElementById("firmwareVersion").value.trim(),
+        overallStatus: document.getElementById("overallStatus").value,
+        testResults: collectTestResultsFromForm(),
+        majorFailureItems: document.getElementById("majorFailureItems").value.trim(),
+        issues: document.getElementById("issues").value.trim(),
+        specialNotes: document.getElementById("specialNotes").value.trim(),
+        actionItems: document.getElementById("actionItems").value.trim(),
+        reviewStatus: document.getElementById("reviewStatus").value,
+        lastModifiedBy: document.getElementById("owner").value,
+        updatedAt: formatDateTime(new Date())
+      });
+    }
+
+    function validateFormRecord(record) {
+      const errors = [];
+      const warnings = [];
+      if (!record.equipmentId) errors.push("장비 ID는 필수입니다.");
+      if (!record.testDate) errors.push("시험일자는 필수입니다.");
+      if (!record.owner) errors.push("담당자는 필수입니다.");
+      if (!record.experimenter) errors.push("실험자는 필수입니다.");
+      if (!record.manager) errors.push("관리자는 필수입니다.");
+      if (!record.overallStatus) errors.push("종합 판정은 필수입니다.");
+      if (!record.extractionKitProductNo) errors.push("추출키트 제품번호는 필수입니다.");
+      if (!record.diagnosticKitProductNo) errors.push("진단키트 제품번호는 필수입니다.");
+      if (!validateOwnerValue(record.owner)) errors.push("담당자는 최슬아 또는 맹효진 중 하나여야 합니다.");
+      if (!validateOwnerValue(record.experimenter)) errors.push("실험자는 최슬아 또는 맹효진 중 하나여야 합니다.");
+      if (!validateOwnerValue(record.manager)) errors.push("관리자는 최슬아 또는 맹효진 중 하나여야 합니다.");
+      if (record.overallStatus === "FAIL" && !record.majorFailureItems && !record.issues) {
+        errors.push("FAIL 판정인 경우 주요 실패 항목 또는 오류사항을 최소 1개 이상 입력해야 합니다.");
+      }
+      if (record.extractionKitExpiryDate && record.testDate && record.extractionKitExpiryDate < record.testDate) {
+        warnings.push("추출키트 유효기간이 시험일자보다 이전입니다.");
+      }
+      if (record.diagnosticKitExpiryDate && record.testDate && record.diagnosticKitExpiryDate < record.testDate) {
+        warnings.push("진단키트 유효기간이 시험일자보다 이전입니다.");
+      }
+      return { errors: errors, warnings: warnings };
+    }
+
+    function startEdit(recordId) {
+      const record = appState.records.find(function(item) { return item.id === recordId || item.equipmentId === recordId; });
+      if (!record) return;
+      fillForm(record);
+      showSection("register");
+      closeDetailModal();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function saveRecord(record) {
+      const index = appState.records.findIndex(function(item) {
+        return item.equipmentId === record.equipmentId;
+      });
+
+      if (index >= 0) {
+        appState.records.splice(index, 1, Object.assign({}, appState.records[index], record));
+      } else {
+        appState.records.push(record);
+      }
+
+      saveToLocalStorage(appState.records);
+      appState.editingEquipmentId = null;
+      resetForm(record.equipmentId + " 데이터가 저장되었습니다.");
+      if (record.testDate) {
+        appState.selectedDate = record.testDate;
+        appState.calendarDate = new Date(record.testDate + "T00:00:00");
+      }
+      renderApp();
+    }
+
+    function deleteRecord(recordId) {
+      const record = appState.records.find(function(item) { return item.id === recordId; });
+      if (!record) return;
+      if (!window.confirm("정말 이 장비의 실험 결과를 삭제하시겠습니까?")) {
+        return;
+      }
+      appState.records = appState.records.filter(function(item) { return item.id !== recordId; });
+      saveToLocalStorage(appState.records);
+      if (appState.selectedDate === record.testDate) {
+        renderSelectedDatePanel(appState.selectedDate);
+      }
+      renderApp();
+      showMessage("formMessage", "success", record.equipmentId + " 데이터가 삭제되었습니다.");
+    }
+
+    function renderDetailModal(record) {
+      appState.detailRecordId = record.id;
+      const warning = hasExpiryWarning(record);
+      const resultsRows = record.testResults.map(function(result) {
+        return "<tr>"
+          + "<td>" + escapeHtml(result.category) + "</td>"
+          + "<td>" + escapeHtml(result.testName) + "</td>"
+          + "<td>" + createBadge(result.status === "N/A" ? "NOT_TESTED" : result.status) + "</td>"
+          + "<td>" + escapeHtml(result.measuredValue || "-") + "</td>"
+          + "<td>" + escapeHtml(result.spec || "-") + "</td>"
+          + "<td>" + escapeHtml(result.note || "-") + "</td>"
+          + "</tr>";
+      }).join("");
+
+      document.getElementById("detailTitle").textContent = record.equipmentId + " 상세 정보";
+      document.getElementById("detailSubtitle").textContent = "최종 수정자 " + (record.lastModifiedBy || "-") + " / 최종 수정일시 " + (record.updatedAt || "-");
+      document.getElementById("detailContent").innerHTML = ''
+        + '<div class="detail-grid">'
+        + '<div class="detail-block">'
+        + "<h4>기본 정보</h4>"
+        + renderKv("장비 ID", record.equipmentId)
+        + renderKv("Serial No", record.serialNo)
+        + renderKv("생산 번호", record.productionNo)
+        + renderKv("담당자", record.owner)
+        + renderKv("실험자", record.experimenter || "-")
+        + renderKv("관리자", record.manager || "-")
+        + renderKv("시험일자", record.testDate || "-")
+        + "</div>"
+        + '<div class="detail-block">'
+        + "<h4>Kit 정보</h4>"
+        + renderKv("추출키트 제품번호", record.extractionKitProductNo)
+        + renderKv("추출키트 Lot No", record.extractionKitLotNo)
+        + renderKv("추출키트 유효기간", record.extractionKitExpiryDate + (warning.extraction ? " (Warning)" : ""))
+        + renderKv("진단키트 제품번호", record.diagnosticKitProductNo)
+        + renderKv("진단키트 Lot No", record.diagnosticKitLotNo)
+        + renderKv("진단키트 유효기간", record.diagnosticKitExpiryDate + (warning.diagnostic ? " (Warning)" : ""))
+        + "</div>"
+        + '<div class="detail-block">'
+        + "<h4>Version 및 판정</h4>"
+        + renderKv("Software Version", record.softwareVersion || "-")
+        + renderKv("Firmware Version", record.firmwareVersion || "-")
+        + renderKv("종합 판정", createBadge(record.overallStatus))
+        + renderKv("검토 상태", record.reviewStatus || "-")
+        + renderKv("최종 수정자", record.lastModifiedBy || "-")
+        + renderKv("최종 수정일시", record.updatedAt || "-")
+        + "</div>"
+        + '<div class="detail-block">'
+        + "<h4>이슈 및 메모</h4>"
+        + renderKv("주요 실패 항목", record.majorFailureItems || "-")
+        + renderKv("오류사항", record.issues || "-")
+        + renderKv("특이사항", record.specialNotes || "-")
+        + renderKv("조치사항", record.actionItems || "-")
+        + "</div>"
+        + "</div>"
+        + '<div class="card" style="margin-top:18px;padding:18px;">'
+        + '<div class="panel-head"><div><small>Test Results</small><h3>시험 항목별 결과</h3></div></div>'
+        + '<div class="table-wrap"><table class="test-results-table"><thead><tr><th>Category</th><th>Test Name</th><th>Status</th><th>Measured</th><th>Spec</th><th>Note</th></tr></thead><tbody>'
+        + resultsRows
+        + "</tbody></table></div></div>";
+
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function renderKv(label, value) {
+      return '<div class="kv"><strong>' + escapeHtml(label) + '</strong><span>' + value + "</span></div>";
+    }
+
+    function closeDetailModal() {
+      appState.detailRecordId = null;
+      document.getElementById("detailModal").classList.remove("open");
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(appState.records, null, 2)], { type: "application/json" });
+      triggerDownload(blob, "48lh-dashboard-data.json");
+      showMessage("dataMessage", "success", "JSON 파일 export를 완료했습니다.");
+    }
+
+    function escapeCsv(value) {
+      return '"' + String(value == null ? "" : value).replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
+    }
+
+    function exportCsv() {
+      const headers = [
+        "Equipment ID", "Serial No", "Production No", "Owner", "Experimenter", "Manager", "Test Date",
+        "Extraction Kit Product No", "Extraction Kit Lot No", "Extraction Kit Expiry Date",
+        "Diagnostic Kit Product No", "Diagnostic Kit Lot No", "Diagnostic Kit Expiry Date",
+        "Software Version", "Firmware Version", "Overall Status", "Major Failure Items", "Issues",
+        "Special Notes", "Action Items", "Review Status", "Last Modified By", "Updated At"
+      ];
+      const rows = appState.records.map(function(record) {
+        return [
+          record.equipmentId, record.serialNo, record.productionNo, record.owner, record.experimenter, record.manager, record.testDate,
+          record.extractionKitProductNo, record.extractionKitLotNo, record.extractionKitExpiryDate,
+          record.diagnosticKitProductNo, record.diagnosticKitLotNo, record.diagnosticKitExpiryDate,
+          record.softwareVersion, record.firmwareVersion, record.overallStatus, record.majorFailureItems,
+          record.issues, record.specialNotes, record.actionItems, record.reviewStatus, record.lastModifiedBy, record.updatedAt
+        ].map(escapeCsv).join(",");
+      });
+      const csv = [headers.map(escapeCsv).join(","), rows.join("\n")].join("\n");
+      triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8;" }), "48lh-dashboard-data.csv");
+      showMessage("dataMessage", "success", "CSV 파일 export를 완료했습니다.");
+    }
+
+    function triggerDownload(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function validateImportedDataset(data) {
+      if (!Array.isArray(data)) {
+        throw new Error("JSON root는 배열이어야 합니다.");
+      }
+      return data.map(function(record) {
+        if (!validateRecordShape(record)) {
+          throw new Error("필수 필드가 누락된 레코드가 있습니다.");
+        }
+        if (!validateOwnerValue(record.owner)) {
+          throw new Error("owner 값은 최슬아 또는 맹효진만 허용됩니다.");
+        }
+        if (record.experimenter && !validateOwnerValue(record.experimenter)) {
+          throw new Error("experimenter 값은 최슬아 또는 맹효진만 허용됩니다.");
+        }
+        if (record.manager && !validateOwnerValue(record.manager)) {
+          throw new Error("manager 값은 최슬아 또는 맹효진만 허용됩니다.");
+        }
+        return normalizeRecord(record);
+      });
+    }
+
+    function handleImportFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          const validated = validateImportedDataset(parsed);
+          appState.records = validated;
+          saveToLocalStorage(appState.records);
+          renderApp();
+          showMessage("dataMessage", "success", "JSON import가 완료되어 dashboard와 table을 즉시 갱신했습니다.");
+        } catch (error) {
+          showMessage("dataMessage", "error", "JSON import 실패: " + error.message);
+        }
+      };
+      reader.onerror = function() {
+        showMessage("dataMessage", "error", "파일을 읽는 중 오류가 발생했습니다.");
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function refreshStorageSummary() {
+      const counts = getStatusCounts(appState.records);
+      const latest = appState.records.slice().sort(function(a, b) {
+        return String(b.updatedAt).localeCompare(String(a.updatedAt));
+      })[0];
+      document.getElementById("storageSummary").innerHTML =
+        "현재 localStorage에는 총 <strong>" + appState.records.length + "</strong>건이 저장되어 있습니다. "
+        + "PASS " + counts.PASS + " / FAIL " + counts.FAIL + " / WARNING " + counts.WARNING + " / NOT_TESTED " + counts.NOT_TESTED
+        + (latest ? " / 최근 수정: <strong>" + escapeHtml(latest.equipmentId) + "</strong> (" + escapeHtml(latest.updatedAt) + ")" : "");
+    }
+
+    function renderApp() {
+      renderSummaryCards(appState.records);
+      renderDashboardCharts();
+      renderFilterOptions();
+      renderResultsTable();
+      renderCalendar(appState.calendarDate.getFullYear(), appState.calendarDate.getMonth());
+      renderSelectedDatePanel(appState.selectedDate);
+      refreshStorageSummary();
+      updateEditModeBanner();
+      document.getElementById("topbarSubtext").textContent = "총 " + appState.records.length + "대 장비 데이터가 로컬 저장소에 반영되어 있습니다.";
+    }
+
+    function showSection(sectionName) {
+      appState.activeSection = sectionName;
+      document.querySelectorAll(".section").forEach(function(section) {
+        section.classList.toggle("active", section.id === "section-" + sectionName);
+      });
+      document.querySelectorAll(".nav-link").forEach(function(link) {
+        link.classList.toggle("active", link.dataset.section === sectionName);
+      });
+    }
+
+    function restoreSampleData() {
+      if (!window.confirm("샘플 데이터 20대로 복원하시겠습니까? 현재 데이터는 덮어쓰기 됩니다.")) {
+        return;
+      }
+      appState.records = generateSampleData();
+      appState.selectedDate = "";
+      appState.calendarDate = new Date(2026, 5, 1);
+      saveToLocalStorage(appState.records);
+      resetForm("샘플 데이터 기준 새 장비 결과를 입력할 수 있습니다.");
+      renderApp();
+      showMessage("dataMessage", "success", "샘플 데이터 20대로 복원했습니다.");
+    }
+
+    function clearStorage() {
+      if (!window.confirm("localStorage 데이터를 모두 초기화하시겠습니까?")) {
+        return;
+      }
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        appState.records = [];
+        appState.selectedDate = "";
+        renderApp();
+        showMessage("dataMessage", "success", "localStorage 데이터를 초기화했습니다.");
+      } catch (error) {
+        showMessage("dataMessage", "error", "localStorage 초기화 중 오류가 발생했습니다: " + error.message);
+      }
+    }
+
+    function bindFilterEvents() {
+      [
+        ["filterEquipmentId", "equipmentId"],
+        ["filterSerialNo", "serialNo"],
+        ["filterOwner", "owner"],
+        ["filterStatus", "status"],
+        ["filterSw", "softwareVersion"],
+        ["filterFw", "firmwareVersion"],
+        ["filterExtraction", "extractionKitProductNo"],
+        ["filterDiagnostic", "diagnosticKitProductNo"],
+        ["filterStartDate", "startDate"],
+        ["filterEndDate", "endDate"]
+      ].forEach(function(pair) {
+        const el = document.getElementById(pair[0]);
+        el.addEventListener("input", function() {
+          appState.filters[pair[1]] = el.value;
+          renderResultsTable();
+        });
+        el.addEventListener("change", function() {
+          appState.filters[pair[1]] = el.value;
+          renderResultsTable();
+        });
+      });
+
+      document.getElementById("resetFiltersButton").addEventListener("click", function() {
+        appState.filters = {
+          equipmentId: "",
+          serialNo: "",
+          owner: "",
+          status: "",
+          softwareVersion: "",
+          firmwareVersion: "",
+          extractionKitProductNo: "",
+          diagnosticKitProductNo: "",
+          startDate: "",
+          endDate: ""
+        };
+        [
+          "filterEquipmentId", "filterSerialNo", "filterOwner", "filterStatus", "filterSw",
+          "filterFw", "filterExtraction", "filterDiagnostic", "filterStartDate", "filterEndDate"
+        ].forEach(function(id) {
+          document.getElementById(id).value = "";
+        });
+        renderResultsTable();
+      });
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".nav-link").forEach(function(link) {
+        link.addEventListener("click", function() {
+          showSection(link.dataset.section);
+        });
+      });
+
+      document.getElementById("quickAddButton").addEventListener("click", function() {
+        resetForm();
+        showSection("register");
+      });
+
+      document.getElementById("restoreSampleTopButton").addEventListener("click", restoreSampleData);
+      document.getElementById("restoreSampleButton").addEventListener("click", restoreSampleData);
+      document.getElementById("clearStorageButton").addEventListener("click", clearStorage);
+      document.getElementById("exportJsonButton").addEventListener("click", exportJson);
+      document.getElementById("exportCsvButton").addEventListener("click", exportCsv);
+      document.getElementById("importJsonInput").addEventListener("change", function(event) {
+        const file = event.target.files && event.target.files[0];
+        if (file) {
+          handleImportFile(file);
+        }
+        event.target.value = "";
+      });
+
+      document.getElementById("closeDetailButton").addEventListener("click", closeDetailModal);
+      document.getElementById("detailModal").addEventListener("click", function(event) {
+        if (event.target.id === "detailModal") {
+          closeDetailModal();
+        }
+      });
+      document.getElementById("detailEditButton").addEventListener("click", function() {
+        if (appState.detailRecordId) {
+          startEdit(appState.detailRecordId);
+        }
+      });
+
+      document.getElementById("resultForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+        const record = buildRecordFromForm();
+        const validation = validateFormRecord(record);
+
+        if (!appState.editingEquipmentId) {
+          const duplicate = appState.records.find(function(item) {
+            return item.equipmentId === record.equipmentId;
+          });
+          if (duplicate) {
+            showMessage("formMessage", "error", "이미 등록된 장비 ID입니다. 기존 데이터를 수정하려면 장비 목록에서 수정 버튼을 클릭하세요.");
+            return;
+          }
+        }
+
+        if (validation.errors.length) {
+          showMessage("formMessage", "error", validation.errors.join("\n"));
+          return;
+        }
+
+        if (appState.editingEquipmentId && record.equipmentId !== appState.editingEquipmentId) {
+          showMessage("formMessage", "error", "수정 모드에서는 equipmentId를 변경할 수 없습니다.");
+          return;
+        }
+
+        saveRecord(record);
+        showMessage("formMessage", validation.warnings.length ? "info" : "success", record.equipmentId + " 데이터가 저장되었습니다." + (validation.warnings.length ? " 경고: " + validation.warnings.join(" / ") : ""));
+        showSection("dashboard");
+      });
+
+      document.getElementById("resetFormButton").addEventListener("click", function() {
+        resetForm();
+      });
+
+      document.getElementById("cancelEditButton").addEventListener("click", function() {
+        resetForm("수정 모드를 취소했습니다.");
+      });
+
+      document.getElementById("resultsTableBody").addEventListener("click", function(event) {
+        const id = event.target.dataset.id;
+        const action = event.target.dataset.action;
+        if (!id || !action) return;
+        const record = appState.records.find(function(item) { return item.id === id; });
+        if (!record) return;
+        if (action === "detail") renderDetailModal(record);
+        if (action === "edit") startEdit(id);
+        if (action === "delete") deleteRecord(id);
+      });
+
+      document.getElementById("calendarGrid").addEventListener("click", function(event) {
+        const cell = event.target.closest("[data-date]");
+        if (!cell) return;
+        appState.selectedDate = cell.dataset.date;
+        renderApp();
+      });
+
+      document.getElementById("selectedDatePanel").addEventListener("click", function(event) {
+        const id = event.target.dataset.id;
+        const action = event.target.dataset.action;
+        if (!id || !action) return;
+        const record = appState.records.find(function(item) { return item.id === id; });
+        if (!record) return;
+        if (action === "detail-from-date") renderDetailModal(record);
+        if (action === "edit-from-date") startEdit(id);
+      });
+
+      document.getElementById("prevMonthButton").addEventListener("click", function() {
+        appState.calendarDate = new Date(appState.calendarDate.getFullYear(), appState.calendarDate.getMonth() - 1, 1);
+        renderApp();
+      });
+      document.getElementById("nextMonthButton").addEventListener("click", function() {
+        appState.calendarDate = new Date(appState.calendarDate.getFullYear(), appState.calendarDate.getMonth() + 1, 1);
+        renderApp();
+      });
+      document.getElementById("todayButton").addEventListener("click", function() {
+        const today = new Date();
+        appState.calendarDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        appState.selectedDate = formatLocalDate(today);
+        renderApp();
+      });
+      document.getElementById("clearSelectedDateButton").addEventListener("click", function() {
+        appState.selectedDate = "";
+        renderApp();
+      });
+
+      bindFilterEvents();
+    }
+
+    function init() {
+      appState.records = loadFromLocalStorage();
+      renderSelectOptions("owner", MANAGER_OPTIONS, "담당자 선택", "");
+      renderSelectOptions("experimenter", MANAGER_OPTIONS, "실험자 선택", "");
+      renderSelectOptions("manager", MANAGER_OPTIONS, "관리자 선택", "");
+      renderTestResultsFormRows(getDefaultFormTestResults());
+      bindEvents();
+      renderApp();
+      showMessage("formMessage", "info", "새 장비 결과를 입력할 수 있습니다.");
+    }
+
+    init();
+  </script>
+</body>
+</html>
